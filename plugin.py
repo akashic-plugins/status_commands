@@ -14,6 +14,7 @@ from plugins.ledger.contract import is_user_input
 from core.common.file_io import run_file_io
 
 from plugins.compaction.contract import COMPACTION_SUMMARIES, SummaryLookup
+from plugins.context.contract import SummaryCoverage
 
 logger = logging.getLogger("plugin.status_commands")
 
@@ -95,7 +96,7 @@ def _read_memory_status(
     snapshot = reader.snapshot()
     summary = summaries.head(session_key)
     return _build_memory_status_projection(
-        snapshot, None if summary is None else frozenset(summary.source_message_ids),
+        snapshot, None if summary is None else summary.coverage,
     )
 
 
@@ -114,18 +115,18 @@ def _plugin_ui_memory_status_query(
 
 
 def _build_memory_status_projection(
-    messages: Sequence[Message], source_message_ids: frozenset[str] | None,
+    messages: Sequence[Message], coverage: SummaryCoverage | None,
 ) -> MemoryStatusProjection:
-    """按摘要真正覆盖的消息身份计数，不把 generation 或 seq 当数组下标。"""
+    """按摘要覆盖（边界 seq + 空洞）计数，不把 generation 当数组下标。"""
     # 1. 用户身份统一读 Core 的出处判定；用户写出的协议示例也是正常正文。
     user_messages = tuple(item for item in messages if is_user_input(item))
-    covered = source_message_ids or frozenset()
+    covered = frozenset(() if coverage is None else (item.message_id for item in user_messages if coverage.covers(item)))
     consolidated = tuple(item for item in user_messages if item.message_id in covered)
     pending_user = len(user_messages) - len(consolidated)
     last_user_message = _text(consolidated[-1]) if consolidated else ""
 
     # 2. 当前 head 是已发布事实，未发布的模型请求不算整理完成。
-    if source_message_ids is None:
+    if coverage is None:
         state: Literal["never", "pending", "up_to_date"] = "never"
         summary = "还没有完成过整理"
     elif pending_user == 0:
