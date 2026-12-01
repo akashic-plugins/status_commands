@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: kachofugetsu09/akashic-agent
-          ref: fb488c797eecf6c344057c49f548e81c5b6ee8e2
+          ref: 4c89806b5f8c1aad920bbe3896711a2e0860f60d
           path: .akashic-core
       - uses: actions/setup-python@v5
         with:
