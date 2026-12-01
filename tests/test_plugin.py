@@ -26,9 +26,10 @@ def state(tmp_path):
 
 
 def publish(log, records):
+    through = log.reader('s').snapshot()[1].seq
     return records.publish(SummaryRecord(
         reference='summary-1', session_id='s', generation=1, parent=None,
-        source_message_ids=('u1', 'a1'), content='已整理',
+        through_seq=through, anchor='a1', count=2, content='已整理',
         summary_message_ids=('u1', 'a1'), omitted_message_ids=(),
         model_call_ids=('fixture-call',),
         trigger='soft_limit', context_window=1000, max_output_tokens=100,
